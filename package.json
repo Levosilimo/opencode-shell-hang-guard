@@ -1,0 +1,42 @@
+{
+  "name": "opencode-shell-hang-guard",
+  "version": "0.1.0",
+  "description": "Guards against the bash-tool hang class from opencode#25664 by rewriting pkill -f patterns before they reach the spawner.",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": ["dist", "README.md", "LICENSE"],
+  "engines": {
+    "opencode": ">=1.0.0"
+  },
+  "scripts": {
+    "build": "tsc",
+    "typecheck": "tsc --noEmit",
+    "test": "bun test test/unit.test.ts",
+    "prepublishOnly": "bun run build"
+  },
+  "peerDependencies": {
+    "@opencode-ai/plugin": ">=1.0.0"
+  },
+  "devDependencies": {
+    "@opencode-ai/plugin": ">=1.0.0",
+    "@types/node": "^26.1.0",
+    "typescript": "^5.4.0"
+  },
+  "keywords": [
+    "opencode",
+    "opencode-plugin",
+    "bash",
+    "pkill",
+    "hang",
+    "issue-25664"
+  ],
+  "license": "MIT"
+}
