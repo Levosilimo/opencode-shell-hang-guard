@@ -22,20 +22,13 @@ beforeAll(() => {
 
 const OWN_PID = 4242
 
-// ---------------------------------------------------------------------------
-// rewriteCommand — pure function tests (no opencode runtime required)
-// ---------------------------------------------------------------------------
-
 describe("rewriteCommand", () => {
   test("rewrites pkill -f into a node-kind-guard variant", () => {
     const r = rewriteCommand("pkill -f vim 2>/dev/null; echo killed", OWN_PID)
     expect(r.rewritten).toBe(true)
     expect(r.command).toContain("pkill")
-    // The dangerous plain `-f vim` argument is gone, replaced with the
-    // bash/node basename guard.
     expect(r.command).toMatch(/-f\s+'\(\^\|\/\)(\(bash\|node\))/i)
     expect(r.command).not.toMatch(/-f vim/)
-    // Trailing chain preserved.
     expect(r.command).toContain("echo killed")
   })
 
@@ -81,19 +74,16 @@ describe("rewriteCommand", () => {
     expect(r.rewritten).toBe(true)
     expect(r.command).toContain("pgrep")
     expect(r.command).not.toContain("pgrep -f node-server")
-    // The dangerous unfiltered substitution is replaced with a guarded one.
     expect(r.command).toMatch(/\$\(pgrep\s+-f\s+'\(\^\|\/\)/)
   })
 
   test("rewrites pkill -9 -f (signal + match combined)", () => {
     const r = rewriteCommand("pkill -9 -f node-server", OWN_PID)
     expect(r.rewritten).toBe(true)
-    // The -9 is preserved in the prefix.
     expect(r.command).toMatch(/pkill\s+-9\s+-f/)
   })
 
   test("does not rewrite `find -f` (false positive guard)", () => {
-    // find -f is "find a file named `-f`"; not a process match.
     const r = rewriteCommand("find . -f '*.log'", OWN_PID)
     expect(r.rewritten).toBe(false)
   })
@@ -121,29 +111,17 @@ describe("rewriteCommand", () => {
   })
 
   test("rewrite is structure-preserving on the pattern argument", () => {
-    // The first pass replaces the dangerous `-f <open-pattern>` with
-    // a guarded `-f '<safe-pattern>' 2>/dev/null || true`. A
-    // re-application does not regress to matching again because the
-    // matcher anchors on the immediate `-f <pattern>` boundary.
     const once = rewriteCommand("pkill -f node-server", OWN_PID)
     expect(once.rewritten).toBe(true)
     expect(once.command).toContain("'")
     expect(once.command).not.toMatch(/-f node-server/)
 
     const twice = rewriteCommand(once.command, OWN_PID)
-    // The second pass may still rewrite (re-matching the same
-    // `-f '<pattern>'` at the start), but every such pass is
-    // idempotent in that it preserves the same guarded form.
     expect(twice.command).toContain("'")
     expect(twice.command).not.toMatch(/-f node-server/)
-    // The pattern argument "node-server" never reappears.
     expect(twice.command.split("'").filter((s) => s === "node-server")).toEqual([])
   })
 })
-
-// ---------------------------------------------------------------------------
-// tool.execute.before — hook behavior on the runtime surface
-// ---------------------------------------------------------------------------
 
 describe("tool.execute.before hook", () => {
   test("mutates output.args.command for bash tool", async () => {
@@ -206,13 +184,8 @@ describe("tool.execute.before hook", () => {
       { tool: "bash", sessionID: "ses_test" as any, callID: "call_test" as any },
       output,
     )
-    // No throw, no mutation.
   })
 })
-
-// ---------------------------------------------------------------------------
-// experimental.chat.system.transform — appended, not replaced
-// ---------------------------------------------------------------------------
 
 describe("experimental.chat.system.transform hook", () => {
   test("appends (does not replace) the existing system lines", async () => {
