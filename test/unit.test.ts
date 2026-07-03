@@ -117,9 +117,15 @@ describe("rewriteCommand", () => {
     expect(once.command).not.toMatch(/-f node-server/)
 
     const twice = rewriteCommand(once.command, OWN_PID)
-    expect(twice.command).toContain("'")
-    expect(twice.command).not.toMatch(/-f node-server/)
-    expect(twice.command.split("'").filter((s) => s === "node-server")).toEqual([])
+    expect(twice.rewritten).toBe(false)
+    expect(twice.command).toBe(once.command)
+  })
+
+  test("already-guarded pkill -f input is a no-op on re-application", () => {
+    const guarded = "pkill -f '(^|/)(bash|node)[' 2>/dev/null || true vim"
+    const r = rewriteCommand(guarded, OWN_PID)
+    expect(r.rewritten).toBe(false)
+    expect(r.command).toBe(guarded)
   })
 })
 

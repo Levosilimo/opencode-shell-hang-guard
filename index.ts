@@ -15,6 +15,11 @@ const PKILL_FULL_REGEX =
 const KILL_VIA_PGREP_F_REGEX =
   /\bkill(\s+--?\w+)*\s+\$\(\s*pgrep\s+((?:--?\w+\s+)*)--?f(?:ull)?\s+(\S+)\s*\)/
 
+const ALREADY_GUARDED_PKILL_REGEX =
+  /-f\s+'\(\^\|\/\)\(bash\|node\)\['\s+2>\/dev\/null\s+\|\|\s+true/
+const ALREADY_GUARDED_PGREP_REGEX =
+  /\$\(\s*pgrep[^)]*'\(\^\|\/\)\(bash\|node\)\['[^)]*grep -v/
+
 export type RewriteResult = {
   command: string
   rewritten: boolean
@@ -22,8 +27,12 @@ export type RewriteResult = {
 }
 
 export function rewriteCommand(input: string, ownPid: number): RewriteResult {
-  // Match the more specific kill+pgrep pattern first; otherwise the
-  // broader pkill regex consumes only the inner pgrep.
+  if (ALREADY_GUARDED_PGREP_REGEX.test(input) || ALREADY_GUARDED_PKILL_REGEX.test(input)) {
+    return { command: input, rewritten: false }
+  }
+
+  // Match kill+pgrep first; the broader pkill regex would otherwise
+  // consume only the inner pgrep.
   const GUARD = "(^|/)(bash|node)["
 
   const m2 = input.match(KILL_VIA_PGREP_F_REGEX)
